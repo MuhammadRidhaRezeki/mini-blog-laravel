@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
+
+class Article extends Model
+{
+    use HasFactory;
+
+    /**
+     * Publication statuses.
+     *
+     * - draft: visible only to its author (and the admin) on the dashboard.
+     * - published: visible to everyone on the public blog.
+     *
+     * @var list<string>
+     */
+    public const STATUSES = ['draft', 'published'];
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'title',
+        'slug',
+        'excerpt',
+        'body',
+        'status',
+        'category_id',
+        'user_id',
+        'published_at',
+    ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'published_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * The author of the article.
+     */
+    public function author(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * The category of the article.
+     */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * Only published articles.
+     */
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now());
+    }
+
+    /**
+     * Only draft articles.
+     */
+    public function scopeDraft(Builder $query): Builder
+    {
+        return $query->where('status', 'draft');
+    }
+
+    /**
+     * Full-text-ish search over title, excerpt and body.
+     */
+    public function scopeSearch(Builder $query, string $term): Builder
+    {
+        $term = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
+
+        return $query->where(function (Builder $query) use ($term) {
+            $query->where('title', 'like', $term)
+                ->orWhere('excerpt', 'like', $term)
+                ->orWhere('body', 'like', $term);
+        });
+    }
+
+    public function isPublished(): bool
+    {
+        return $this->status === 'published'
+            && $this->published_at !== null
+            && $this->published_at->isPast();
+    }
+
+    /**
+     * Estimated reading time in whole minutes (200 words per minute).
+     */
+    public function readingTimeMinutes(): int
+    {
+        $words = str_word_count(strip_tags($this->body));
+
+        return max(1, (int) ceil($words / 200));
+    }
+
+    /**
+     * Generate the URL slug from the title when it is not set explicitly,
+     * and fill the excerpt from the body when it is empty.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Article $article) {
+            $article->slug ??= Str::slug($article->title);
+
+            if (empty($article->excerpt)) {
+                $article->excerpt = Str::limit(strip_tags($article->body), 160);
+            }
+
+            if ($article->status === 'published' && $article->published_at === null) {
+                $article->published_at = now();
+            }
+        });
+    }
+}
