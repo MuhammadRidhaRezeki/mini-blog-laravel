@@ -1,0 +1,73 @@
+@extends('layouts.app')
+
+@section('content')
+    <div class="row">
+        <div class="col-lg-8">
+            <h1 class="h3 mb-1">Latest articles</h1>
+            <p class="text-muted mb-4">
+                @if ($search)
+                    Results for &ldquo;{{ $search }}&rdquo;
+                    <a href="{{ route('home') }}" class="ms-2">clear search</a>
+                @elseif ($activeCategory)
+                    Category: {{ $categories->firstWhere('slug', $activeCategory)?->name ?? $activeCategory }}
+                    <a href="{{ route('home') }}" class="ms-2">show all</a>
+                @else
+                    Notes and tutorials on Laravel, PHP and web development.
+                @endif
+            </p>
+
+            @forelse ($articles as $article)
+                <article class="card mb-3">
+                    <div class="card-body">
+                        <h2 class="h5 card-title">
+                            <a href="{{ route('articles.show', $article->slug) }}" class="text-decoration-none text-dark">
+                                {{ $article->title }}
+                            </a>
+                        </h2>
+                        <p class="card-text text-muted">{{ $article->excerpt }}</p>
+                        <p class="card-text">
+                            <small class="text-muted">
+                                {{ $article->author->name }} &middot;
+                                {{ $article->published_at->format('d M Y') }} &middot;
+                                {{ $article->readingTimeMinutes() }} min read &middot;
+                                <a href="{{ route('home', ['category' => $article->category->slug]) }}">{{ $article->category->name }}</a>
+                            </small>
+                        </p>
+                    </div>
+                </article>
+            @empty
+                <div class="alert alert-info">No articles found. Try a different search or category.</div>
+            @endforelse
+
+            {{ $articles->links() }}
+        </div>
+
+        <div class="col-lg-4">
+            <form method="GET" action="{{ route('home') }}" class="card mb-3">
+                <div class="card-body">
+                    <label for="search" class="form-label">Search articles</label>
+                    <div class="input-group">
+                        <input type="search" id="search" name="search" value="{{ $search }}" class="form-control" placeholder="e.g. Eloquent">
+                        <button type="submit" class="btn btn-dark">Search</button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="card">
+                <div class="card-header">Categories</div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <a href="{{ route('home') }}" class="text-decoration-none">All articles</a>
+                        <span class="badge bg-secondary rounded-pill">{{ $categories->sum('published_articles_count') }}</span>
+                    </li>
+                    @foreach ($categories as $category)
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <a href="{{ route('home', ['category' => $category->slug]) }}" class="text-decoration-none">{{ $category->name }}</a>
+                            <span class="badge bg-secondary rounded-pill">{{ $category->published_articles_count }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    </div>
+@endsection
