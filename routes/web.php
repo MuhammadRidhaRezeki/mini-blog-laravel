@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MyArticleController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ArticleController::class, 'index'])->name('home');
@@ -17,9 +19,21 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
-Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->name('dashboard')
-    ->middleware('auth');
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-// Slice 2+: article CRUD (create, edit, publish, delete), categories
-// management and comments land here together with their controllers.
+    // Article management: authors manage their own, admins manage all.
+    // These live under /my-articles, so there is no clash with the
+    // public /articles/{slug} route.
+    Route::resource('my-articles', MyArticleController::class)
+        ->except(['show'])
+        ->parameters(['my-articles' => 'article']);
+    Route::post('/my-articles/{article}/toggle-publish', [MyArticleController::class, 'togglePublish'])
+        ->name('my-articles.toggle-publish');
+
+    // Category management: admins only (enforced in the controller).
+    Route::resource('categories', CategoryController::class)
+        ->except(['show']);
+});
+
+// Slice 3: comments on articles land here with their controller.
