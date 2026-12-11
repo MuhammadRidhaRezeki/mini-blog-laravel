@@ -5,9 +5,9 @@ time, search, author accounts with roles, and an author dashboard. No
 frontend build step — Blade views with Bootstrap 5 from a CDN — so the whole
 app runs with just PHP, Composer and SQLite.
 
-Built in slices. Slice 1 (this release) is the foundation: database schema,
-Eloquent models, seed data, authentication and the public blog pages. Article
-CRUD, category management and comments land in the following slices.
+Built in slices. Slice 1 is the foundation: database schema, Eloquent
+models, seed data, authentication and the public blog pages. Slice 2 adds
+article CRUD and category management. Comments land in slice 3.
 
 ## Features
 
@@ -24,13 +24,21 @@ CRUD, category management and comments land in the following slices.
   account is created by the seeder.
 - **Dashboard** — total / published / draft counts plus the latest articles
   (admins see the whole blog, authors see only their own).
+- **Article management** — create, edit, publish/unpublish and delete from
+  `/my-articles`, with search and a status filter. Authors manage only
+  their own articles, admins manage all; slugs stay unique (duplicate
+  titles get a `-2` suffix) and unpublishing keeps the original publish
+  date for when the article goes live again.
+- **Category management** — admins create, rename and delete categories
+  from `/categories`; a category that still has articles cannot be
+  deleted until they are moved.
 - **Reading time** — estimated from the body at 200 words per minute.
 
 ## Tech stack
 
 - PHP 8.3, Laravel 13 (framework v13.45.0)
 - SQLite by default (MySQL works by changing `DB_CONNECTION` in `.env`)
-- Blade + Bootstrap 5 (CDN), no Vite build needed for slice 1
+- Blade + Bootstrap 5 (CDN), no Vite build needed
 
 ## Quick start
 
@@ -62,7 +70,9 @@ app/
   Http/Controllers/
     ArticleController.php   # public index (search + category) and show by slug
     AuthController.php      # login / register / logout
+    CategoryController.php  # admin-only category management
     DashboardController.php # author dashboard counts
+    MyArticleController.php # article CRUD + publish toggle (own, or all for admin)
   Models/
     Article.php             # published/draft/search scopes, slug, reading time
     Category.php            # slug generation, publishedArticles()
@@ -75,14 +85,25 @@ resources/views/
   home.blade.php            # article list, search, categories sidebar
   articles/show.blade.php   # article page + related articles
   auth/                     # login, register
+  categories/               # admin category list + forms
   dashboard.blade.php       # counts + latest articles
+  my-articles/              # article list + create/edit forms
 routes/web.php
 ```
 
+## Testing
+
+```bash
+php artisan test
+```
+
+Feature tests cover the public pages, article management (ownership,
+slug uniqueness, publish toggling) and category management (admin-only,
+delete protection).
+
 ## Roadmap
 
-- **Slice 2** — article CRUD: create, edit, publish/unpublish and delete
-  (authors manage their own, admins manage all), category management.
+- ~~**Slice 2** — article CRUD and category management.~~ Done.
 - **Slice 3** — comments on articles for logged-in readers, with delete
   rights for the article author.
 - **Later** — tags, RSS feed, Markdown rendering for article bodies.
