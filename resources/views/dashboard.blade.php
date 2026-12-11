@@ -57,5 +57,11 @@
         </ul>
     </div>
 
-    <p class="text-muted mt-3">Article CRUD (create, edit, publish, delete) lands in slice 2.</p>
+    <div class="mt-3">
+        <a href="{{ route('my-articles.create') }}" class="btn btn-primary">New article</a>
+        <a href="{{ route('my-articles.index') }}" class="btn btn-outline-secondary">Manage articles</a>
+        @if (auth()->user()->isAdmin())
+            <a href="{{ route('categories.index') }}" class="btn btn-outline-secondary">Manage categories</a>
+        @endif
+    </div>
 @endsection
