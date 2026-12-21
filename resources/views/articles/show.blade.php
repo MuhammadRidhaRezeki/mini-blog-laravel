@@ -19,6 +19,57 @@
         </div>
     </article>
 
+    <section id="comments" class="mb-4">
+        <h2 class="h5 mb-3">
+            Comments ({{ $article->comments->count() }})
+        </h2>
+
+        @forelse ($article->comments as $comment)
+            <div class="card mb-2">
+                <div class="card-body py-2">
+                    <p class="mb-1">
+                        <strong>{{ $comment->author->name }}</strong>
+                        <small class="text-muted">&middot; {{ $comment->created_at->format('d M Y, H:i') }}</small>
+                    </p>
+                    <p class="mb-1">{!! nl2br(e($comment->body)) !!}</p>
+                    @auth
+                        @if ($comment->canBeDeletedBy(auth()->user()))
+                            <form method="POST" action="{{ route('comments.destroy', $comment) }}"
+                                  onsubmit="return confirm('Delete this comment?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        @endif
+                    @endauth
+                </div>
+            </div>
+        @empty
+            <p class="text-muted">No comments yet. Be the first to share your thoughts.</p>
+        @endforelse
+
+        @auth
+            <form method="POST" action="{{ route('articles.comments.store', $article->slug) }}" class="card mt-3">
+                <div class="card-body">
+                    @csrf
+                    <label for="comment-body" class="form-label">Leave a comment as {{ auth()->user()->name }}</label>
+                    <textarea id="comment-body" name="body" rows="3" maxlength="2000"
+                              class="form-control @error('body') is-invalid @enderror"
+                              placeholder="What did you think of this article?">{{ old('body') }}</textarea>
+                    @error('body')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                    <button type="submit" class="btn btn-dark mt-2">Post comment</button>
+                </div>
+            </form>
+        @else
+            <p class="mt-3">
+                <a href="{{ route('login') }}">Log in</a> to join the discussion,
+                or <a href="{{ route('register') }}">register</a> for an account.
+            </p>
+        @endauth
+    </section>
+
     @if ($related->isNotEmpty())
         <h2 class="h5 mb-3">More in {{ $article->category->name }}</h2>
         <div class="row">
