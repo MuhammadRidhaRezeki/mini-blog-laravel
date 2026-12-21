@@ -17,6 +17,7 @@ class ArticleController extends Controller
     {
         $query = Article::published()
             ->with(['author', 'category'])
+            ->withCount('comments')
             ->latest('published_at');
 
         if ($request->filled('search')) {
@@ -44,7 +45,7 @@ class ArticleController extends Controller
     {
         abort_unless($article->isPublished(), 404);
 
-        $article->load(['author', 'category']);
+        $article->load(['author', 'category', 'comments.author']);
 
         $related = Article::published()
             ->with(['author', 'category'])
