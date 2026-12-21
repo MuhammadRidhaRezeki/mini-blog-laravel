@@ -71,6 +71,14 @@ class User extends Authenticatable
     /**
      * Articles by this user that are published.
      */
+    /**
+     * Comments written by this user.
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
     public function publishedArticles(): HasMany
     {
         return $this->articles()->published();
