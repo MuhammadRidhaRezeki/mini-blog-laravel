@@ -3,6 +3,7 @@
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CommentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MyArticleController;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,11 @@ Route::middleware('auth')->group(function () {
     // Category management: admins only (enforced in the controller).
     Route::resource('categories', CategoryController::class)
         ->except(['show']);
-});
 
-// Slice 3: comments on articles land here with their controller.
+    // Comments: any logged-in reader may post on a published article;
+    // deletion rights are checked in the controller.
+    Route::post('/articles/{article:slug}/comments', [CommentController::class, 'store'])
+        ->name('articles.comments.store');
+    Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])
+        ->name('comments.destroy');
+});
