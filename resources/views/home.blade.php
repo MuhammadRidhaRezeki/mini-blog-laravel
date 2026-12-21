@@ -30,6 +30,7 @@
                                 {{ $article->author->name }} &middot;
                                 {{ $article->published_at->format('d M Y') }} &middot;
                                 {{ $article->readingTimeMinutes() }} min read &middot;
+                                {{ $article->comments_count }} {{ \Illuminate\Support\Str::plural('comment', $article->comments_count) }} &middot;
                                 <a href="{{ route('home', ['category' => $article->category->slug]) }}">{{ $article->category->name }}</a>
                             </small>
                         </p>
