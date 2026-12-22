@@ -1,13 +1,14 @@
 # Mini Blog — Laravel
 
 A small, readable Laravel blog: articles with categories, slugs and reading
-time, search, comments, author accounts with roles, and an author dashboard. No
+time, search, comments, an RSS feed, author accounts with roles, and an author dashboard. No
 frontend build step — Blade views with Bootstrap 5 from a CDN — so the whole
 app runs with just PHP, Composer and SQLite.
 
 Built in slices. Slice 1 is the foundation: database schema, Eloquent
 models, seed data, authentication and the public blog pages. Slice 2 adds
-article CRUD and category management. Slice 3 adds comments.
+article CRUD and category management. Slice 3 adds comments. Slice 4 adds
+an RSS feed.
 
 ## Features
 
@@ -38,6 +39,12 @@ article CRUD and category management. Slice 3 adds comments.
   the home page. A comment can be deleted by its author, by the article's
   author moderating their own article, or by an admin. Drafts accept no
   comments, and deleting an article deletes its comments.
+- **RSS feed** — `/feed` serves the 20 latest published articles as
+  RSS 2.0 (`application/rss+xml`, cached for an hour): title, link,
+  excerpt, category, author and publish date per item. Drafts and
+  future-dated articles never appear. The layout advertises the feed
+  with an autodiscovery `<link>` and an RSS nav item, so readers can
+  subscribe from any page.
 - **Reading time** — estimated from the body at 200 words per minute.
 
 ## Tech stack
@@ -80,6 +87,7 @@ app/
     CategoryController.php  # admin-only category management
     CommentController.php   # post/delete comments (delete: author, article author, admin)
     DashboardController.php # author dashboard counts
+    FeedController.php      # RSS 2.0 feed of the 20 latest published articles
     MyArticleController.php # article CRUD + publish toggle (own, or all for admin)
   Models/
     Article.php             # published/draft/search scopes, slug, reading time, comments()
@@ -96,6 +104,7 @@ resources/views/
   auth/                     # login, register
   categories/               # admin category list + forms
   dashboard.blade.php       # counts + latest articles
+  feed/rss.blade.php        # RSS 2.0 channel + items
   my-articles/              # article list + create/edit forms
 routes/web.php
 ```
@@ -106,18 +115,21 @@ routes/web.php
 php artisan test
 ```
 
-27 feature/unit tests (101 assertions) cover the public pages, article
+32 feature/unit tests (129 assertions) cover the public pages, article
 management (ownership, slug uniqueness, publish toggling), category
-management (admin-only, delete protection) and comments (guest read /
+management (admin-only, delete protection), comments (guest read /
 login-to-post, validation, no comments on drafts, delete rights for the
-comment author, article author and admin, cascade delete).
+comment author, article author and admin, cascade delete) and the RSS
+feed (well-formed XML, drafts and future-dated articles excluded,
+newest-first with a 20-item cap, XML escaping, empty feed).
 
 ## Roadmap
 
 - ~~**Slice 2** — article CRUD and category management.~~ Done.
 - ~~**Slice 3** — comments on articles for logged-in readers, with delete
   rights for the article author.~~ Done.
-- **Later** — tags, RSS feed, Markdown rendering for article bodies.
+- ~~**Slice 4** — RSS feed of the latest published articles.~~ Done.
+- **Later** — tags, Markdown rendering for article bodies.
 
 ## License
 
