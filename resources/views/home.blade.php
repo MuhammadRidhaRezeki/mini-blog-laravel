@@ -11,6 +11,9 @@
                 @elseif ($activeCategory)
                     Category: {{ $categories->firstWhere('slug', $activeCategory)?->name ?? $activeCategory }}
                     <a href="{{ route('home') }}" class="ms-2">show all</a>
+                @elseif ($activeTag)
+                    Tag: {{ $tags->firstWhere('slug', $activeTag)?->name ?? $activeTag }}
+                    <a href="{{ route('home') }}" class="ms-2">show all</a>
                 @else
                     Notes and tutorials on Laravel, PHP and web development.
                 @endif
@@ -34,10 +37,18 @@
                                 <a href="{{ route('home', ['category' => $article->category->slug]) }}">{{ $article->category->name }}</a>
                             </small>
                         </p>
+                        @if ($article->tags->isNotEmpty())
+                            <p class="card-text">
+                                @foreach ($article->tags as $tag)
+                                    <a href="{{ route('home', ['tag' => $tag->slug]) }}"
+                                       class="badge bg-light text-dark border text-decoration-none">#{{ $tag->name }}</a>
+                                @endforeach
+                            </p>
+                        @endif
                     </div>
                 </article>
             @empty
-                <div class="alert alert-info">No articles found. Try a different search or category.</div>
+                <div class="alert alert-info">No articles found. Try a different search, category or tag.</div>
             @endforelse
 
             {{ $articles->links() }}
@@ -69,6 +80,20 @@
                     @endforeach
                 </ul>
             </div>
+
+            @if ($tags->isNotEmpty())
+                <div class="card mt-3">
+                    <div class="card-header">Tags</div>
+                    <div class="card-body">
+                        @foreach ($tags as $tag)
+                            <a href="{{ route('home', ['tag' => $tag->slug]) }}"
+                               class="badge {{ $activeTag === $tag->slug ? 'bg-dark' : 'bg-light text-dark border' }} text-decoration-none mb-1">
+                                #{{ $tag->name }} ({{ $tag->published_articles_count }})
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         </div>
     </div>
 @endsection
