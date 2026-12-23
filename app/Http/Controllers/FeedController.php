@@ -19,7 +19,7 @@ class FeedController extends Controller
     {
         $articles = Article::query()
             ->published()
-            ->with(['author', 'category'])
+            ->with(['author', 'category', 'tags'])
             ->latest('published_at')
             ->limit(20)
             ->get();
