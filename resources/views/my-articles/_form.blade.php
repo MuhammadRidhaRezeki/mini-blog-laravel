@@ -47,6 +47,14 @@
 </div>
 
 <div class="mb-3">
+    <label for="tags" class="form-label">Tags <span class="text-muted">(optional, comma-separated, at most 10)</span></label>
+    <input type="text" id="tags" name="tags" class="form-control" maxlength="500"
+           placeholder="e.g. Laravel, Eloquent, Tutorial"
+           value="{{ old('tags', isset($article) ? $article->tags->pluck('name')->implode(', ') : '') }}">
+    <div class="form-text">New tags are created automatically; capitalisation does not create duplicates.</div>
+</div>
+
+<div class="mb-3">
     <label for="body" class="form-label">Body</label>
     <textarea id="body" name="body" class="form-control" rows="12" required>{{ old('body', $article->body ?? '') }}</textarea>
     <div class="form-text">Plain text for now; blank lines separate paragraphs on the article page.</div>
