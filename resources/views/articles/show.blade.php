@@ -11,6 +11,14 @@
             {{ $article->readingTimeMinutes() }} min read &middot;
             <a href="{{ route('home', ['category' => $article->category->slug]) }}">{{ $article->category->name }}</a>
         </p>
+        @if ($article->tags->isNotEmpty())
+            <p>
+                @foreach ($article->tags as $tag)
+                    <a href="{{ route('home', ['tag' => $tag->slug]) }}"
+                       class="badge bg-light text-dark border text-decoration-none">#{{ $tag->name }}</a>
+                @endforeach
+            </p>
+        @endif
 
         <div class="card mb-4">
             <div class="card-body">
