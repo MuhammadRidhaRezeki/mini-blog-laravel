@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Article;
 use App\Models\Category;
+use App\Models\Tag;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -11,12 +12,12 @@ class ArticleController extends Controller
 {
     /**
      * Public blog home: published articles, newest first,
-     * with optional search and category filter.
+     * with optional search, category and tag filters.
      */
     public function index(Request $request): View
     {
         $query = Article::published()
-            ->with(['author', 'category'])
+            ->with(['author', 'category', 'tags'])
             ->withCount('comments')
             ->latest('published_at');
 
@@ -30,10 +31,23 @@ class ArticleController extends Controller
             });
         }
 
+        if ($request->filled('tag')) {
+            $query->whereHas('tags', function ($query) use ($request) {
+                $query->where('slug', $request->string('tag')->toString());
+            });
+        }
+
         return view('home', [
             'articles' => $query->paginate(6)->withQueryString(),
             'categories' => Category::withCount('publishedArticles')->orderBy('name')->get(),
             'activeCategory' => $request->string('category')->toString(),
+            // Only tags with at least one published article are public;
+            // a tag used solely by drafts stays out of the sidebar.
+            'tags' => Tag::whereHas('publishedArticles')
+                ->withCount('publishedArticles')
+                ->orderBy('name')
+                ->get(),
+            'activeTag' => $request->string('tag')->toString(),
             'search' => $request->string('search')->toString(),
         ]);
     }
@@ -45,10 +59,10 @@ class ArticleController extends Controller
     {
         abort_unless($article->isPublished(), 404);
 
-        $article->load(['author', 'category', 'comments.author']);
+        $article->load(['author', 'category', 'tags', 'comments.author']);
 
         $related = Article::published()
-            ->with(['author', 'category'])
+            ->with(['author', 'category', 'tags'])
             ->where('category_id', $article->category_id)
             ->where('id', '!=', $article->id)
             ->latest('published_at')
