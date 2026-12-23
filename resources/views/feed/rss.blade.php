@@ -18,6 +18,9 @@
                 @if ($article->category)
                     <category>{{ $article->category->name }}</category>
                 @endif
+                @foreach ($article->tags as $tag)
+                    <category>{{ $tag->name }}</category>
+                @endforeach
                 @if ($article->author)
                     <dc:creator>{{ $article->author->name }}</dc:creator>
                 @endif
