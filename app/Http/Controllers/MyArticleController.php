@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Article;
 use App\Models\Category;
+use App\Models\Tag;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Article management for logged-in users.
@@ -29,7 +31,7 @@ class MyArticleController extends Controller
         $user = $request->user();
 
         $query = ($user->isAdmin() ? Article::query() : $user->articles())
-            ->with(['author', 'category'])
+            ->with(['author', 'category', 'tags'])
             ->latest();
 
         if ($request->filled('status')) {
@@ -57,6 +59,8 @@ class MyArticleController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
+        $tagNames = $data['tags'];
+        unset($data['tags']);
 
         $article = $request->user()->articles()->create([
             ...$data,
@@ -64,6 +68,8 @@ class MyArticleController extends Controller
             'excerpt' => ($data['excerpt'] ?? null) ?: Str::limit(strip_tags($data['body']), 160),
             'published_at' => $data['status'] === 'published' ? now() : null,
         ]);
+
+        $article->tags()->sync(Tag::idsForNames($tagNames));
 
         return redirect()
             ->route('my-articles.index')
@@ -73,6 +79,8 @@ class MyArticleController extends Controller
     public function edit(Request $request, Article $article): View
     {
         $this->authorizeManage($request, $article);
+
+        $article->load('tags');
 
         return view('my-articles.edit', [
             'article' => $article,
@@ -85,6 +93,8 @@ class MyArticleController extends Controller
         $this->authorizeManage($request, $article);
 
         $data = $this->validated($request);
+        $tagNames = $data['tags'];
+        unset($data['tags']);
 
         $article->fill([
             ...$data,
@@ -101,6 +111,10 @@ class MyArticleController extends Controller
         }
 
         $article->save();
+
+        // Syncing an empty list detaches every tag, so clearing the
+        // field in the form really does remove them all.
+        $article->tags()->sync(Tag::idsForNames($tagNames));
 
         return redirect()
             ->route('my-articles.index')
@@ -141,17 +155,42 @@ class MyArticleController extends Controller
     }
 
     /**
-     * @return array{title: string, category_id: int, excerpt: ?string, body: string, status: string}
+     * The tag field arrives as one comma-separated string and leaves
+     * here as a clean list of names (see Tag::parseNames), so store()
+     * and update() only have to sync it.
+     *
+     * @return array{title: string, category_id: int, excerpt: ?string, body: string, status: string, tags: list<string>}
      */
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'excerpt' => ['nullable', 'string', 'max:255'],
             'body' => ['required', 'string', 'min:20'],
             'status' => ['required', Rule::in(Article::STATUSES)],
+            'tags' => ['nullable', 'string', 'max:500'],
         ]);
+
+        $tagNames = Tag::parseNames($data['tags'] ?? null);
+
+        if (count($tagNames) > Tag::MAX_PER_ARTICLE) {
+            throw ValidationException::withMessages([
+                'tags' => 'An article may have at most '.Tag::MAX_PER_ARTICLE.' tags.',
+            ]);
+        }
+
+        foreach ($tagNames as $name) {
+            if (mb_strlen($name) > Tag::MAX_NAME_LENGTH) {
+                throw ValidationException::withMessages([
+                    'tags' => 'Each tag may be at most '.Tag::MAX_NAME_LENGTH." characters: \"{$name}\".",
+                ]);
+            }
+        }
+
+        $data['tags'] = $tagNames;
+
+        return $data;
     }
 
     private function authorizeManage(Request $request, Article $article): void
