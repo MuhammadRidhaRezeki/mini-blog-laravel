@@ -1,14 +1,15 @@
 # Mini Blog — Laravel
 
-A small, readable Laravel blog: articles with categories, slugs and reading
-time, search, comments, an RSS feed, author accounts with roles, and an author dashboard. No
+A small, readable Laravel blog: articles with categories, tags, slugs and
+reading time, search, comments, an RSS feed, author accounts with roles, and
+an author dashboard. No
 frontend build step — Blade views with Bootstrap 5 from a CDN — so the whole
 app runs with just PHP, Composer and SQLite.
 
 Built in slices. Slice 1 is the foundation: database schema, Eloquent
 models, seed data, authentication and the public blog pages. Slice 2 adds
 article CRUD and category management. Slice 3 adds comments. Slice 4 adds
-an RSS feed.
+an RSS feed. Slice 5 adds tags.
 
 ## Features
 
@@ -20,6 +21,15 @@ an RSS feed.
   from the body when empty. Drafts never appear on the public pages.
 - **Categories** — five seeded categories (Laravel, PHP, Web Development,
   Tutorial, Notes) with a per-category published count on the home page.
+- **Tags** — an article has one category but up to 10 tags, typed as a
+  comma-separated field in the article form. New tags are created
+  automatically and identity is the slug, so `Laravel`, `laravel` and
+  `#laravel` are the same tag (the first spelling wins). Tag badges on the
+  home page and article pages link to `/?tag=<slug>`, which filters the
+  published list; the sidebar shows every tag with a published article and
+  its count — a tag used only by drafts stays hidden until one goes live.
+  Clearing the field on edit removes all tags, and deleting an article or a
+  tag cascades the pivot table.
 - **Roles** — `admin` manages everything, `author` writes their own
   articles. Self-registration always creates an author account; the admin
   account is created by the seeder.
@@ -41,7 +51,7 @@ an RSS feed.
   comments, and deleting an article deletes its comments.
 - **RSS feed** — `/feed` serves the 20 latest published articles as
   RSS 2.0 (`application/rss+xml`, cached for an hour): title, link,
-  excerpt, category, author and publish date per item. Drafts and
+  excerpt, category, tags, author and publish date per item. Drafts and
   future-dated articles never appear. The layout advertises the feed
   with an autodiscovery `<link>` and an RSS nav item, so readers can
   subscribe from any page.
@@ -66,7 +76,8 @@ php artisan serve
 ```
 
 Open http://localhost:8000 — the home page lists the 6 seeded published
-articles (with comment counts; 6 comments are seeded across 4 of them);
+articles (with comment counts and tag badges; 6 comments and 15 tags are
+seeded across the 8 articles);
 2 more articles are drafts and only appear on the dashboard.
 
 ### Demo accounts (seeded, password `password`)
@@ -82,7 +93,7 @@ articles (with comment counts; 6 comments are seeded across 4 of them);
 ```
 app/
   Http/Controllers/
-    ArticleController.php   # public index (search + category) and show by slug
+    ArticleController.php   # public index (search + category + tag) and show by slug
     AuthController.php      # login / register / logout
     CategoryController.php  # admin-only category management
     CommentController.php   # post/delete comments (delete: author, article author, admin)
@@ -90,16 +101,17 @@ app/
     FeedController.php      # RSS 2.0 feed of the 20 latest published articles
     MyArticleController.php # article CRUD + publish toggle (own, or all for admin)
   Models/
-    Article.php             # published/draft/search scopes, slug, reading time, comments()
+    Article.php             # published/draft/search scopes, slug, reading time, comments(), tags()
     Category.php            # slug generation, publishedArticles()
     Comment.php             # article/author relations, canBeDeletedBy()
+    Tag.php                 # slug identity, parseNames()/idsForNames() for the form field
     User.php                # roles: admin, author
 database/
-  migrations/               # users + role, categories, articles, comments
-  seeders/                  # 3 users, 5 categories, 8 articles (6 published, 2 drafts), 6 comments
+  migrations/               # users + role, categories, articles, comments, tags + article_tag pivot
+  seeders/                  # 3 users, 5 categories, 8 articles (6 published, 2 drafts), 6 comments, 15 tags
 resources/views/
   layouts/app.blade.php     # Bootstrap shell + navbar
-  home.blade.php            # article list, search, categories sidebar
+  home.blade.php            # article list, search, categories + tags sidebar
   articles/show.blade.php   # article page + comments + related articles
   auth/                     # login, register
   categories/               # admin category list + forms
@@ -115,13 +127,17 @@ routes/web.php
 php artisan test
 ```
 
-32 feature/unit tests (129 assertions) cover the public pages, article
+42 feature/unit tests (175 assertions) cover the public pages, article
 management (ownership, slug uniqueness, publish toggling), category
 management (admin-only, delete protection), comments (guest read /
 login-to-post, validation, no comments on drafts, delete rights for the
-comment author, article author and admin, cascade delete) and the RSS
+comment author, article author and admin, cascade delete), the RSS
 feed (well-formed XML, drafts and future-dated articles excluded,
-newest-first with a 20-item cap, XML escaping, empty feed).
+newest-first with a 20-item cap, XML escaping, empty feed) and tags
+(slug-deduped parsing, existing-tag reuse, replace/clear on update,
+edit-form prefill, count/length validation, public tag filter with
+drafts hidden, pivot cascade on article/tag delete, tags as RSS
+categories, seeded tags).
 
 ## Roadmap
 
@@ -129,7 +145,8 @@ newest-first with a 20-item cap, XML escaping, empty feed).
 - ~~**Slice 3** — comments on articles for logged-in readers, with delete
   rights for the article author.~~ Done.
 - ~~**Slice 4** — RSS feed of the latest published articles.~~ Done.
-- **Later** — tags, Markdown rendering for article bodies.
+- ~~**Slice 5** — tags: many-to-many labels with a public tag filter.~~ Done.
+- **Later** — Markdown rendering for article bodies.
 
 ## License
 
