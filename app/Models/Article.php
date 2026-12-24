@@ -124,11 +124,38 @@ class Article extends Model
     }
 
     /**
+     * Render the Markdown body as safe HTML.
+     *
+     * Raw HTML in the body is stripped and unsafe link schemes
+     * (javascript:, data:, ...) are neutralised, so an author can
+     * never inject markup or script into a reader's page. Comments
+     * deliberately stay plain text; only article bodies are Markdown.
+     */
+    public function bodyHtml(): string
+    {
+        return Str::markdown($this->body ?? '', [
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+        ]);
+    }
+
+    /**
+     * The body as plain text (Markdown syntax removed), for excerpts
+     * and reading-time estimates.
+     */
+    public function plainTextBody(): string
+    {
+        $text = strip_tags($this->bodyHtml());
+
+        return trim(preg_replace('/\s+/', ' ', html_entity_decode($text, ENT_QUOTES, 'UTF-8')));
+    }
+
+    /**
      * Estimated reading time in whole minutes (200 words per minute).
      */
     public function readingTimeMinutes(): int
     {
-        $words = str_word_count(strip_tags($this->body));
+        $words = str_word_count($this->plainTextBody());
 
         return max(1, (int) ceil($words / 200));
     }
@@ -143,7 +170,7 @@ class Article extends Model
             $article->slug ??= Str::slug($article->title);
 
             if (empty($article->excerpt)) {
-                $article->excerpt = Str::limit(strip_tags($article->body), 160);
+                $article->excerpt = Str::limit($article->plainTextBody(), 160);
             }
 
             if ($article->status === 'published' && $article->published_at === null) {
