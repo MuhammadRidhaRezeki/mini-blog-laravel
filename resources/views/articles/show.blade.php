@@ -21,8 +21,8 @@
         @endif
 
         <div class="card mb-4">
-            <div class="card-body">
-                {!! nl2br(e($article->body)) !!}
+            <div class="card-body article-body">
+                {!! $article->bodyHtml() !!}
             </div>
         </div>
     </article>
