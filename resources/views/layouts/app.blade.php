@@ -6,6 +6,13 @@
     <title>{{ config('app.name', 'Mini Blog') }}@hasSection('title') — @yield('title')@endif</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="alternate" type="application/rss+xml" title="{{ config('app.name', 'Mini Blog') }} RSS feed" href="{{ route('feed.rss') }}">
+    <style>
+        .article-body > :last-child { margin-bottom: 0; }
+        .article-body img { max-width: 100%; height: auto; }
+        .article-body pre { background: #212529; color: #f8f9fa; padding: 1rem; border-radius: .375rem; overflow-x: auto; }
+        .article-body blockquote { border-left: .25rem solid #dee2e6; padding-left: 1rem; color: #6c757d; }
+        .article-body table { display: block; overflow-x: auto; }
+    </style>
 </head>
 <body class="bg-light">
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
