@@ -1,6 +1,6 @@
 # Mini Blog — Laravel
 
-A small, readable Laravel blog: articles with categories, tags, slugs and
+A small, readable Laravel blog: articles with categories, tags, Markdown bodies, slugs and
 reading time, search, comments, an RSS feed, author accounts with roles, and
 an author dashboard. No
 frontend build step — Blade views with Bootstrap 5 from a CDN — so the whole
@@ -9,7 +9,7 @@ app runs with just PHP, Composer and SQLite.
 Built in slices. Slice 1 is the foundation: database schema, Eloquent
 models, seed data, authentication and the public blog pages. Slice 2 adds
 article CRUD and category management. Slice 3 adds comments. Slice 4 adds
-an RSS feed. Slice 5 adds tags.
+an RSS feed. Slice 5 adds tags. Slice 6 adds Markdown rendering.
 
 ## Features
 
@@ -55,6 +55,16 @@ an RSS feed. Slice 5 adds tags.
   future-dated articles never appear. The layout advertises the feed
   with an autodiscovery `<link>` and an RSS nav item, so readers can
   subscribe from any page.
+- **Markdown bodies** — article bodies are written in Markdown
+  (headings, emphasis, lists, links, blockquotes, fenced code blocks)
+  and rendered on the article page with `Str::markdown()` (CommonMark,
+  bundled with the framework — no extra package). Rendering is safe by
+  configuration: raw HTML in the body is stripped and unsafe link
+  schemes (`javascript:`, `data:`, ...) are neutralised, so an author
+  cannot inject markup into a reader's page. Plain-text bodies still
+  render as paragraphs, generated excerpts and the reading-time
+  estimate use the plain-text form (no `##`/`**` noise), and comments
+  deliberately stay plain text.
 - **Reading time** — estimated from the body at 200 words per minute.
 
 ## Tech stack
@@ -101,7 +111,7 @@ app/
     FeedController.php      # RSS 2.0 feed of the 20 latest published articles
     MyArticleController.php # article CRUD + publish toggle (own, or all for admin)
   Models/
-    Article.php             # published/draft/search scopes, slug, reading time, comments(), tags()
+    Article.php             # scopes, slug, bodyHtml()/plainTextBody() Markdown, reading time, comments(), tags()
     Category.php            # slug generation, publishedArticles()
     Comment.php             # article/author relations, canBeDeletedBy()
     Tag.php                 # slug identity, parseNames()/idsForNames() for the form field
@@ -127,7 +137,7 @@ routes/web.php
 php artisan test
 ```
 
-42 feature/unit tests (175 assertions) cover the public pages, article
+50 feature/unit tests (197 assertions) cover the public pages, article
 management (ownership, slug uniqueness, publish toggling), category
 management (admin-only, delete protection), comments (guest read /
 login-to-post, validation, no comments on drafts, delete rights for the
@@ -137,7 +147,9 @@ newest-first with a 20-item cap, XML escaping, empty feed) and tags
 (slug-deduped parsing, existing-tag reuse, replace/clear on update,
 edit-form prefill, count/length validation, public tag filter with
 drafts hidden, pivot cascade on article/tag delete, tags as RSS
-categories, seeded tags).
+categories, seeded tags) and Markdown rendering (headings/lists/code,
+safe vs unsafe links, raw HTML/script stripped, plain-text paragraphs,
+Markdown-free generated excerpts and reading time, form hint).
 
 ## Roadmap
 
@@ -146,7 +158,9 @@ categories, seeded tags).
   rights for the article author.~~ Done.
 - ~~**Slice 4** — RSS feed of the latest published articles.~~ Done.
 - ~~**Slice 5** — tags: many-to-many labels with a public tag filter.~~ Done.
-- **Later** — Markdown rendering for article bodies.
+- ~~**Slice 6** — Markdown rendering for article bodies (safe: raw
+  HTML stripped, unsafe links neutralised).~~ Done.
+- **Later** — pagination on the home page, cover-image uploads.
 
 ## License
 
