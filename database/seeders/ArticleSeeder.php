@@ -29,6 +29,8 @@ class ArticleSeeder extends Seeder
                     Laravel 12 keeps the setup boring on purpose: one `composer create-project`
                     command, a SQLite database file, and `php artisan serve`.
 
+                    ## The four commands
+
                     ```bash
                     composer create-project laravel/laravel mini-blog
                     cd mini-blog
