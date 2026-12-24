@@ -57,7 +57,7 @@
 <div class="mb-3">
     <label for="body" class="form-label">Body</label>
     <textarea id="body" name="body" class="form-control" rows="12" required>{{ old('body', $article->body ?? '') }}</textarea>
-    <div class="form-text">Plain text for now; blank lines separate paragraphs on the article page.</div>
+    <div class="form-text">Markdown is supported: <code>## Heading</code>, <code>**bold**</code>, <code>- list</code>, <code>[link](https://example.com)</code> and fenced code blocks. Raw HTML is stripped.</div>
 </div>
 
 <button type="submit" class="btn btn-primary">{{ $submitLabel }}</button>
