@@ -8,6 +8,7 @@ use App\Models\Tag;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -60,13 +61,17 @@ class MyArticleController extends Controller
     {
         $data = $this->validated($request);
         $tagNames = $data['tags'];
-        unset($data['tags']);
+        $cover = $data['cover_image'] ?? null;
+        unset($data['tags'], $data['cover_image'], $data['remove_cover']);
 
         $article = $request->user()->articles()->create([
             ...$data,
             'slug' => $this->uniqueSlug($data['title']),
             'excerpt' => ($data['excerpt'] ?? null) ?: Str::limit(strip_tags($data['body']), 160),
             'published_at' => $data['status'] === 'published' ? now() : null,
+            // Stored under covers/ on the public disk; the column
+            // keeps only the relative path.
+            'cover_image' => $cover?->store('covers', 'public'),
         ]);
 
         $article->tags()->sync(Tag::idsForNames($tagNames));
@@ -94,7 +99,9 @@ class MyArticleController extends Controller
 
         $data = $this->validated($request);
         $tagNames = $data['tags'];
-        unset($data['tags']);
+        $cover = $data['cover_image'] ?? null;
+        $removeCover = (bool) ($data['remove_cover'] ?? false);
+        unset($data['tags'], $data['cover_image'], $data['remove_cover']);
 
         $article->fill([
             ...$data,
@@ -108,6 +115,16 @@ class MyArticleController extends Controller
 
         if ($data['status'] === 'published' && $article->published_at === null) {
             $article->published_at = now();
+        }
+
+        // A new upload replaces the old cover (old file deleted, no
+        // orphans); the remove checkbox clears it without a new file.
+        // No file and no checkbox leaves the current cover untouched.
+        if ($cover !== null || $removeCover) {
+            if ($article->cover_image) {
+                Storage::disk('public')->delete($article->cover_image);
+            }
+            $article->cover_image = $cover?->store('covers', 'public');
         }
 
         $article->save();
@@ -159,7 +176,7 @@ class MyArticleController extends Controller
      * here as a clean list of names (see Tag::parseNames), so store()
      * and update() only have to sync it.
      *
-     * @return array{title: string, category_id: int, excerpt: ?string, body: string, status: string, tags: list<string>}
+     * @return array{title: string, category_id: int, excerpt: ?string, body: string, status: string, tags: list<string>, cover_image: ?\Illuminate\Http\UploadedFile, remove_cover: ?bool}
      */
     private function validated(Request $request): array
     {
@@ -170,6 +187,10 @@ class MyArticleController extends Controller
             'body' => ['required', 'string', 'min:20'],
             'status' => ['required', Rule::in(Article::STATUSES)],
             'tags' => ['nullable', 'string', 'max:500'],
+            // Cover is optional; when present it must be a real image
+            // type and at most 2 MB. remove_cover only matters on edit.
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_cover' => ['nullable', 'boolean'],
         ]);
 
         $tagNames = Tag::parseNames($data['tags'] ?? null);
