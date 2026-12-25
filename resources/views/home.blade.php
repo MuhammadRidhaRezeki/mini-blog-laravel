@@ -21,6 +21,11 @@
 
             @forelse ($articles as $article)
                 <article class="card mb-3">
+                    @if ($article->coverUrl())
+                        <a href="{{ route('articles.show', $article->slug) }}">
+                            <img src="{{ $article->coverUrl() }}" alt="" class="card-img-top" style="max-height: 240px; object-fit: cover">
+                        </a>
+                    @endif
                     <div class="card-body">
                         <h2 class="h5 card-title">
                             <a href="{{ route('articles.show', $article->slug) }}" class="text-decoration-none text-dark">
