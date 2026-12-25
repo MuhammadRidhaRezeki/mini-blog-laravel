@@ -10,10 +10,12 @@ Built in slices. Slice 1 is the foundation: database schema, Eloquent
 models, seed data, authentication and the public blog pages. Slice 2 adds
 article CRUD and category management. Slice 3 adds comments. Slice 4 adds
 an RSS feed. Slice 5 adds tags. Slice 6 adds Markdown rendering.
+Slice 7 adds cover-image uploads.
 
 ## Features
 
-- **Public blog** — published articles, newest first, with search and a
+- **Public blog** — published articles, newest first (6 per page, with
+  pagination that keeps the active search/category/tag), with search and a
   category filter; article pages show the author, publish date, reading time
   and related articles from the same category.
 - **Articles** — title, unique slug, excerpt, body, `draft` / `published`
@@ -65,6 +67,14 @@ an RSS feed. Slice 5 adds tags. Slice 6 adds Markdown rendering.
   render as paragraphs, generated excerpts and the reading-time
   estimate use the plain-text form (no `##`/`**` noise), and comments
   deliberately stay plain text.
+- **Cover images** — an article may carry one optional cover
+  (JPG/PNG/WebP, max 2 MB), uploaded from the article form and stored on
+  the public disk under `covers/`; the database keeps only the path.
+  The cover shows on the home-page card and at the top of the article.
+  Uploading a new image replaces the old file, the edit form's
+  "remove current cover" checkbox clears it, and deleting an article
+  deletes its cover file — no orphaned uploads. Run
+  `php artisan storage:link` once so `/storage/...` URLs resolve.
 - **Reading time** — estimated from the body at 200 words per minute.
 
 ## Tech stack
@@ -82,6 +92,7 @@ composer install
 cp .env.example .env
 php artisan key:generate
 php artisan migrate --seed
+php artisan storage:link   # once, so cover images resolve
 php artisan serve
 ```
 
@@ -109,15 +120,15 @@ app/
     CommentController.php   # post/delete comments (delete: author, article author, admin)
     DashboardController.php # author dashboard counts
     FeedController.php      # RSS 2.0 feed of the 20 latest published articles
-    MyArticleController.php # article CRUD + publish toggle (own, or all for admin)
+    MyArticleController.php # article CRUD + publish toggle + cover upload (own, or all for admin)
   Models/
-    Article.php             # scopes, slug, bodyHtml()/plainTextBody() Markdown, reading time, comments(), tags()
+    Article.php             # scopes, slug, coverUrl(), bodyHtml()/plainTextBody() Markdown, reading time, comments(), tags()
     Category.php            # slug generation, publishedArticles()
     Comment.php             # article/author relations, canBeDeletedBy()
     Tag.php                 # slug identity, parseNames()/idsForNames() for the form field
     User.php                # roles: admin, author
 database/
-  migrations/               # users + role, categories, articles, comments, tags + article_tag pivot
+  migrations/               # users + role, categories, articles (+ cover_image), comments, tags + article_tag pivot
   seeders/                  # 3 users, 5 categories, 8 articles (6 published, 2 drafts), 6 comments, 15 tags
 resources/views/
   layouts/app.blade.php     # Bootstrap shell + navbar
@@ -137,7 +148,7 @@ routes/web.php
 php artisan test
 ```
 
-50 feature/unit tests (197 assertions) cover the public pages, article
+58 feature/unit tests (233 assertions) cover the public pages, article
 management (ownership, slug uniqueness, publish toggling), category
 management (admin-only, delete protection), comments (guest read /
 login-to-post, validation, no comments on drafts, delete rights for the
@@ -149,7 +160,11 @@ edit-form prefill, count/length validation, public tag filter with
 drafts hidden, pivot cascade on article/tag delete, tags as RSS
 categories, seeded tags) and Markdown rendering (headings/lists/code,
 safe vs unsafe links, raw HTML/script stripped, plain-text paragraphs,
-Markdown-free generated excerpts and reading time, form hint).
+Markdown-free generated excerpts and reading time, form hint) and
+cover images (upload on create, no-cover default, non-image and
+oversized rejection, replace/remove/keep on edit with old-file
+cleanup, file deleted with the article, cover shown on home and
+article pages).
 
 ## Roadmap
 
@@ -160,7 +175,10 @@ Markdown-free generated excerpts and reading time, form hint).
 - ~~**Slice 5** — tags: many-to-many labels with a public tag filter.~~ Done.
 - ~~**Slice 6** — Markdown rendering for article bodies (safe: raw
   HTML stripped, unsafe links neutralised).~~ Done.
-- **Later** — pagination on the home page, cover-image uploads.
+- ~~**Slice 7** — cover-image uploads (replace/remove with file
+  cleanup).~~ Done. (Home-page pagination already shipped with the
+  public list: 6 per page, filters preserved.)
+- **Later** — author profile pages, scheduled publishing.
 
 ## License
 
