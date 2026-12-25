@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Article extends Model
@@ -33,6 +34,7 @@ class Article extends Model
         'title',
         'slug',
         'excerpt',
+        'cover_image',
         'body',
         'status',
         'category_id',
@@ -116,6 +118,18 @@ class Article extends Model
         });
     }
 
+    /**
+     * Public URL of the cover image, or null when the article has none.
+     * The file lives on the public disk; run `php artisan storage:link`
+     * once so /storage/... resolves.
+     */
+    public function coverUrl(): ?string
+    {
+        return $this->cover_image
+            ? Storage::disk('public')->url($this->cover_image)
+            : null;
+    }
+
     public function isPublished(): bool
     {
         return $this->status === 'published'
@@ -175,6 +189,14 @@ class Article extends Model
 
             if ($article->status === 'published' && $article->published_at === null) {
                 $article->published_at = now();
+            }
+        });
+
+        // The cover file belongs to the article: deleting the article
+        // must not leave an orphaned upload on the public disk.
+        static::deleting(function (Article $article) {
+            if ($article->cover_image) {
+                Storage::disk('public')->delete($article->cover_image);
             }
         });
     }
