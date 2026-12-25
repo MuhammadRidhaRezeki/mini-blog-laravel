@@ -20,6 +20,10 @@
             </p>
         @endif
 
+        @if ($article->coverUrl())
+            <img src="{{ $article->coverUrl() }}" alt="" class="img-fluid rounded mb-4 w-100" style="max-height: 420px; object-fit: cover">
+        @endif
+
         <div class="card mb-4">
             <div class="card-body article-body">
                 {!! $article->bodyHtml() !!}
