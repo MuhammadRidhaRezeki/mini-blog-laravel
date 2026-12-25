@@ -55,6 +55,21 @@
 </div>
 
 <div class="mb-3">
+    <label for="cover_image" class="form-label">Cover image <span class="text-muted">(optional, JPG/PNG/WebP, max 2 MB)</span></label>
+    @if (isset($article) && $article->coverUrl())
+        <div class="mb-2">
+            <img src="{{ $article->coverUrl() }}" alt="Current cover" class="img-thumbnail" style="max-height: 160px">
+            <div class="form-check mt-1">
+                <input type="checkbox" id="remove_cover" name="remove_cover" value="1" class="form-check-input">
+                <label for="remove_cover" class="form-check-label">Remove current cover</label>
+            </div>
+        </div>
+    @endif
+    <input type="file" id="cover_image" name="cover_image" class="form-control" accept=".jpg,.jpeg,.png,.webp">
+    <div class="form-text">Shown on the home page card and at the top of the article. Uploading a new image replaces the current one.</div>
+</div>
+
+<div class="mb-3">
     <label for="body" class="form-label">Body</label>
     <textarea id="body" name="body" class="form-control" rows="12" required>{{ old('body', $article->body ?? '') }}</textarea>
     <div class="form-text">Markdown is supported: <code>## Heading</code>, <code>**bold**</code>, <code>- list</code>, <code>[link](https://example.com)</code> and fenced code blocks. Raw HTML is stripped.</div>
