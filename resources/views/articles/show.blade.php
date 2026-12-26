@@ -6,7 +6,7 @@
     <article>
         <h1 class="h2">{{ $article->title }}</h1>
         <p class="text-muted">
-            By {{ $article->author->name }} &middot;
+            By <a href="{{ route('authors.show', $article->author) }}">{{ $article->author->name }}</a> &middot;
             {{ $article->published_at->format('d M Y') }} &middot;
             {{ $article->readingTimeMinutes() }} min read &middot;
             <a href="{{ route('home', ['category' => $article->category->slug]) }}">{{ $article->category->name }}</a>
