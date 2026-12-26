@@ -35,7 +35,7 @@
                         <p class="card-text text-muted">{{ $article->excerpt }}</p>
                         <p class="card-text">
                             <small class="text-muted">
-                                {{ $article->author->name }} &middot;
+                                <a href="{{ route('authors.show', $article->author) }}">{{ $article->author->name }}</a> &middot;
                                 {{ $article->published_at->format('d M Y') }} &middot;
                                 {{ $article->readingTimeMinutes() }} min read &middot;
                                 {{ $article->comments_count }} {{ \Illuminate\Support\Str::plural('comment', $article->comments_count) }} &middot;
