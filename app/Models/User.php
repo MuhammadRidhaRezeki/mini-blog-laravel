@@ -4,8 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
@@ -69,9 +71,6 @@ class User extends Authenticatable
     }
 
     /**
-     * Articles by this user that are published.
-     */
-    /**
      * Comments written by this user.
      */
     public function comments(): HasMany
@@ -79,9 +78,44 @@ class User extends Authenticatable
         return $this->hasMany(Comment::class);
     }
 
+    /**
+     * Articles by this user that are live on the public blog
+     * (published and not future-dated).
+     */
     public function publishedArticles(): HasMany
     {
         return $this->articles()->published();
+    }
+
+    /**
+     * Comments left on this user's live articles — the public
+     * "comments received" stat on the author profile. Comments
+     * on drafts or future-dated articles never count, matching
+     * what a visitor can actually read.
+     */
+    public function commentsReceived(): HasManyThrough
+    {
+        return $this->hasManyThrough(Comment::class, Article::class)
+            ->where('articles.status', 'published')
+            ->whereNotNull('articles.published_at')
+            ->where('articles.published_at', '<=', now());
+    }
+
+    /**
+     * Up-to-two-letter initials for the avatar circle on the
+     * author directory and profile (no uploaded avatars).
+     */
+    public function initials(): string
+    {
+        $words = preg_split('/\s+/', trim($this->name)) ?: [];
+
+        $initials = collect($words)
+            ->filter()
+            ->take(2)
+            ->map(fn (string $word) => Str::upper(Str::substr($word, 0, 1)))
+            ->implode('');
+
+        return $initials !== '' ? $initials : '?';
     }
 
     public function hasRole(string ...$roles): bool
