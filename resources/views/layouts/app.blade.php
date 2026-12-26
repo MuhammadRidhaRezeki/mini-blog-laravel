@@ -24,6 +24,9 @@
         <div class="collapse navbar-collapse" id="navbarNav">
             <ul class="navbar-nav me-auto">
                 <li class="nav-item">
+                    <a class="nav-link" href="{{ route('authors.index') }}">Authors</a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link" href="{{ route('feed.rss') }}">RSS</a>
                 </li>
                 @auth
