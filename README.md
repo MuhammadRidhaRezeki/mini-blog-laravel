@@ -10,7 +10,8 @@ Built in slices. Slice 1 is the foundation: database schema, Eloquent
 models, seed data, authentication and the public blog pages. Slice 2 adds
 article CRUD and category management. Slice 3 adds comments. Slice 4 adds
 an RSS feed. Slice 5 adds tags. Slice 6 adds Markdown rendering.
-Slice 7 adds cover-image uploads.
+Slice 7 adds cover-image uploads. Slice 8 adds author
+profile pages.
 
 ## Features
 
@@ -75,6 +76,16 @@ Slice 7 adds cover-image uploads.
   "remove current cover" checkbox clears it, and deleting an article
   deletes its cover file — no orphaned uploads. Run
   `php artisan storage:link` once so `/storage/...` URLs resolve.
+- **Author profiles** — `/authors` is a public directory of everyone
+  with a live article (most prolific first, with published-article and
+  comments-received counts and the latest article date), and
+  `/authors/{id}` is that writer's profile: initials avatar, role,
+  writing-since date, stats (published articles, comments received on
+  live articles, categories written in with per-category counts) and
+  their published articles, newest first, 6 per page. Author names on
+  the home page and article pages link to the profile. Draft-only and
+  future-dated-only accounts have no public profile (404) and are not
+  listed, and email addresses are never shown.
 - **Reading time** — estimated from the body at 200 words per minute.
 
 ## Tech stack
@@ -115,6 +126,7 @@ seeded across the 8 articles);
 app/
   Http/Controllers/
     ArticleController.php   # public index (search + category + tag) and show by slug
+    AuthorController.php    # public author directory + profile (live articles only)
     AuthController.php      # login / register / logout
     CategoryController.php  # admin-only category management
     CommentController.php   # post/delete comments (delete: author, article author, admin)
@@ -126,7 +138,7 @@ app/
     Category.php            # slug generation, publishedArticles()
     Comment.php             # article/author relations, canBeDeletedBy()
     Tag.php                 # slug identity, parseNames()/idsForNames() for the form field
-    User.php                # roles: admin, author
+    User.php                # roles: admin, author; publishedArticles(), commentsReceived(), initials()
 database/
   migrations/               # users + role, categories, articles (+ cover_image), comments, tags + article_tag pivot
   seeders/                  # 3 users, 5 categories, 8 articles (6 published, 2 drafts), 6 comments, 15 tags
@@ -134,6 +146,7 @@ resources/views/
   layouts/app.blade.php     # Bootstrap shell + navbar
   home.blade.php            # article list, search, categories + tags sidebar
   articles/show.blade.php   # article page + comments + related articles
+  authors/                  # author directory + profile pages
   auth/                     # login, register
   categories/               # admin category list + forms
   dashboard.blade.php       # counts + latest articles
@@ -148,7 +161,7 @@ routes/web.php
 php artisan test
 ```
 
-58 feature/unit tests (233 assertions) cover the public pages, article
+65 feature/unit tests (263 assertions) cover the public pages, article
 management (ownership, slug uniqueness, publish toggling), category
 management (admin-only, delete protection), comments (guest read /
 login-to-post, validation, no comments on drafts, delete rights for the
@@ -164,7 +177,11 @@ Markdown-free generated excerpts and reading time, form hint) and
 cover images (upload on create, no-cover default, non-image and
 oversized rejection, replace/remove/keep on edit with old-file
 cleanup, file deleted with the article, cover shown on home and
-article pages).
+article pages) and author profiles (directory lists only authors
+with live articles, most prolific first; profile stats, category
+breakdown and newest-first pagination; comments on non-live
+articles excluded from the received count; draft-only profiles
+404; email never shown; home/article author links).
 
 ## Roadmap
 
@@ -178,7 +195,9 @@ article pages).
 - ~~**Slice 7** — cover-image uploads (replace/remove with file
   cleanup).~~ Done. (Home-page pagination already shipped with the
   public list: 6 per page, filters preserved.)
-- **Later** — author profile pages, scheduled publishing.
+- ~~**Slice 8** — author profile pages (directory + per-author
+  profile with stats).~~ Done.
+- **Later** — scheduled publishing.
 
 ## License
 
