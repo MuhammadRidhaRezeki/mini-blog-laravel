@@ -11,7 +11,7 @@ models, seed data, authentication and the public blog pages. Slice 2 adds
 article CRUD and category management. Slice 3 adds comments. Slice 4 adds
 an RSS feed. Slice 5 adds tags. Slice 6 adds Markdown rendering.
 Slice 7 adds cover-image uploads. Slice 8 adds author
-profile pages.
+profile pages. Slice 9 adds scheduled publishing.
 
 ## Features
 
@@ -36,13 +36,14 @@ profile pages.
 - **Roles** — `admin` manages everything, `author` writes their own
   articles. Self-registration always creates an author account; the admin
   account is created by the seeder.
-- **Dashboard** — total / published / draft counts plus the latest articles
+- **Dashboard** — total / published / scheduled / draft counts plus the latest articles
   (admins see the whole blog, authors see only their own).
 - **Article management** — create, edit, publish/unpublish and delete from
   `/my-articles`, with search and a status filter. Authors manage only
   their own articles, admins manage all; slugs stay unique (duplicate
   titles get a `-2` suffix) and unpublishing keeps the original publish
-  date for when the article goes live again.
+  date for when the article goes live again. The status filter speaks in
+  visible states — draft, scheduled, published (live).
 - **Category management** — admins create, rename and delete categories
   from `/categories`; a category that still has articles cannot be
   deleted until they are moved.
@@ -86,6 +87,18 @@ profile pages.
   the home page and article pages link to the profile. Draft-only and
   future-dated-only accounts have no public profile (404) and are not
   listed, and email addresses are never shown.
+- **Scheduled publishing** — the article form has an optional publish
+  date. Leave it empty to publish immediately; set a future date with
+  status `published` and the article is scheduled: hidden from the home
+  page, its own URL (404), the RSS feed and author pages until that
+  moment, then live automatically — no cron job, the published scope
+  simply starts matching it. Scheduled articles carry a yellow badge
+  with their go-live time in `/my-articles` and on the dashboard, can
+  be rescheduled from the edit form, and have a "Publish now" button;
+  clearing the date while editing also publishes immediately. Drafts
+  ignore the date, and editing a live article without touching the
+  date keeps its original publish date. Times are in the app timezone
+  (`config/app.php`, UTC by default).
 - **Reading time** — estimated from the body at 200 words per minute.
 
 ## Tech stack
@@ -132,9 +145,9 @@ app/
     CommentController.php   # post/delete comments (delete: author, article author, admin)
     DashboardController.php # author dashboard counts
     FeedController.php      # RSS 2.0 feed of the 20 latest published articles
-    MyArticleController.php # article CRUD + publish toggle + cover upload (own, or all for admin)
+    MyArticleController.php # article CRUD + publish toggle + scheduling + cover upload (own, or all for admin)
   Models/
-    Article.php             # scopes, slug, coverUrl(), bodyHtml()/plainTextBody() Markdown, reading time, comments(), tags()
+    Article.php             # scopes (published/scheduled/draft), publicationState(), slug, coverUrl(), bodyHtml()/plainTextBody() Markdown, reading time, comments(), tags()
     Category.php            # slug generation, publishedArticles()
     Comment.php             # article/author relations, canBeDeletedBy()
     Tag.php                 # slug identity, parseNames()/idsForNames() for the form field
@@ -161,7 +174,7 @@ routes/web.php
 php artisan test
 ```
 
-65 feature/unit tests (263 assertions) cover the public pages, article
+77 feature/unit tests (327 assertions) cover the public pages, article
 management (ownership, slug uniqueness, publish toggling), category
 management (admin-only, delete protection), comments (guest read /
 login-to-post, validation, no comments on drafts, delete rights for the
@@ -181,7 +194,12 @@ article pages) and author profiles (directory lists only authors
 with live articles, most prolific first; profile stats, category
 breakdown and newest-first pagination; comments on non-live
 articles excluded from the received count; draft-only profiles
-404; email never shown; home/article author links).
+404; email never shown; home/article author links) and scheduled
+publishing (future date hides the article from home, its URL and the
+feed; it goes live when its time arrives; drafts ignore the date;
+invalid dates rejected; reschedule, clear-to-publish-now and the
+Publish now button; live articles keep their date on edit; scheduled
+filter and dashboard count; edit-form date prefill).
 
 ## Roadmap
 
@@ -197,7 +215,8 @@ articles excluded from the received count; draft-only profiles
   public list: 6 per page, filters preserved.)
 - ~~**Slice 8** — author profile pages (directory + per-author
   profile with stats).~~ Done.
-- **Later** — scheduled publishing.
+- ~~**Slice 9** — scheduled publishing (future publish date, hidden
+  until it goes live on its own).~~ Done.
 
 ## License
 
