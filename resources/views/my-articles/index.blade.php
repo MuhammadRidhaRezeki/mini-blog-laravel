@@ -16,7 +16,7 @@
         <div class="col-md-3">
             <select name="status" class="form-select">
                 <option value="">All statuses</option>
-                @foreach (['draft', 'published'] as $option)
+                @foreach (['draft', 'scheduled', 'published'] as $option)
                     <option value="{{ $option }}" @selected($status === $option)>{{ ucfirst($option) }}</option>
                 @endforeach
             </select>
@@ -55,16 +55,19 @@
                                 <td>{{ $article->author->name }}</td>
                             @endif
                             <td>
-                                <span class="badge {{ $article->status === 'published' ? 'bg-success' : 'bg-secondary' }}">
-                                    {{ $article->status }}
+                                <span class="badge {{ match ($article->publicationState()) { 'published' => 'bg-success', 'scheduled' => 'bg-warning text-dark', default => 'bg-secondary' } }}">
+                                    {{ $article->publicationState() }}
                                 </span>
+                                @if ($article->isScheduled())
+                                    <div class="small text-muted">goes live {{ $article->published_at->format('d M Y H:i') }}</div>
+                                @endif
                             </td>
                             <td class="text-muted small">{{ $article->updated_at->diffForHumans() }}</td>
                             <td class="text-end text-nowrap">
                                 <form method="POST" action="{{ route('my-articles.toggle-publish', $article) }}" class="d-inline">
                                     @csrf
-                                    <button type="submit" class="btn btn-sm btn-outline-{{ $article->status === 'published' ? 'secondary' : 'success' }}">
-                                        {{ $article->status === 'published' ? 'Unpublish' : 'Publish' }}
+                                    <button type="submit" class="btn btn-sm btn-outline-{{ $article->isPublished() ? 'secondary' : 'success' }}">
+                                        {{ $article->isScheduled() ? 'Publish now' : ($article->isPublished() ? 'Unpublish' : 'Publish') }}
                                     </button>
                                 </form>
                                 <a href="{{ route('my-articles.edit', $article) }}" class="btn btn-sm btn-outline-primary">Edit</a>
