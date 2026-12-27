@@ -24,6 +24,7 @@ class DashboardController extends Controller
         return view('dashboard', [
             'totalArticles' => (clone $articles)->count(),
             'publishedArticles' => (clone $articles)->published()->count(),
+            'scheduledArticles' => (clone $articles)->scheduled()->count(),
             'draftArticles' => (clone $articles)->draft()->count(),
             'totalCategories' => Category::count(),
             'latestArticles' => (clone $articles)
