@@ -19,7 +19,11 @@ class Article extends Model
      * Publication statuses.
      *
      * - draft: visible only to its author (and the admin) on the dashboard.
-     * - published: visible to everyone on the public blog.
+     * - published: visible to everyone on the public blog — unless
+     *   `published_at` is in the future, in which case the article is
+     *   scheduled: hidden everywhere public until that moment, then
+     *   live automatically (no cron job flips a flag; the published
+     *   scope simply starts matching it).
      *
      * @var list<string>
      */
@@ -105,6 +109,17 @@ class Article extends Model
     }
 
     /**
+     * Only scheduled articles: marked published, but their publish
+     * moment is still in the future, so they are not public yet.
+     */
+    public function scopeScheduled(Builder $query): Builder
+    {
+        return $query->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->where('published_at', '>', now());
+    }
+
+    /**
      * Full-text-ish search over title, excerpt and body.
      */
     public function scopeSearch(Builder $query, string $term): Builder
@@ -135,6 +150,31 @@ class Article extends Model
         return $this->status === 'published'
             && $this->published_at !== null
             && $this->published_at->isPast();
+    }
+
+    /**
+     * Marked published but not public yet: the publish moment is
+     * still ahead. It goes live on its own when the time arrives.
+     */
+    public function isScheduled(): bool
+    {
+        return $this->status === 'published'
+            && $this->published_at !== null
+            && $this->published_at->isFuture();
+    }
+
+    /**
+     * The state a reader/author actually sees: 'draft', 'scheduled'
+     * or 'published' (live). The stored status stays draft/published;
+     * 'scheduled' is derived from the publish date.
+     */
+    public function publicationState(): string
+    {
+        return match (true) {
+            $this->isScheduled() => 'scheduled',
+            $this->isPublished() => 'published',
+            default => 'draft',
+        };
     }
 
     /**
