@@ -20,7 +20,10 @@ use Illuminate\Validation\ValidationException;
  * Publishing is a status change, never a separate copy: a published
  * article gets `published_at` stamped the first time it goes live, and
  * unpublishing keeps that timestamp so re-publishing restores the
- * original publish date.
+ * original publish date. The form's optional publish date schedules
+ * an article: status published with a future `published_at` stays
+ * hidden from every public page until that moment, then goes live
+ * on its own.
  */
 class MyArticleController extends Controller
 {
@@ -35,9 +38,14 @@ class MyArticleController extends Controller
             ->with(['author', 'category', 'tags'])
             ->latest();
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status')->toString());
-        }
+        // The filter speaks in visible states: 'published' means live
+        // now, 'scheduled' means published with a future date.
+        match ($request->string('status')->toString()) {
+            'published' => $query->published(),
+            'scheduled' => $query->scheduled(),
+            'draft' => $query->draft(),
+            default => null,
+        };
 
         if ($request->filled('search')) {
             $query->search($request->string('search')->toString());
@@ -62,13 +70,16 @@ class MyArticleController extends Controller
         $data = $this->validated($request);
         $tagNames = $data['tags'];
         $cover = $data['cover_image'] ?? null;
-        unset($data['tags'], $data['cover_image'], $data['remove_cover']);
+        $publishAt = $data['publish_at'] ?? null;
+        unset($data['tags'], $data['cover_image'], $data['remove_cover'], $data['publish_at']);
 
         $article = $request->user()->articles()->create([
             ...$data,
             'slug' => $this->uniqueSlug($data['title']),
             'excerpt' => ($data['excerpt'] ?? null) ?: Str::limit(strip_tags($data['body']), 160),
-            'published_at' => $data['status'] === 'published' ? now() : null,
+            // A future publish date schedules the article; no date
+            // publishes immediately. Drafts ignore the date entirely.
+            'published_at' => $data['status'] === 'published' ? ($publishAt ?? now()) : null,
             // Stored under covers/ on the public disk; the column
             // keeps only the relative path.
             'cover_image' => $cover?->store('covers', 'public'),
@@ -78,7 +89,9 @@ class MyArticleController extends Controller
 
         return redirect()
             ->route('my-articles.index')
-            ->with('success', "Article \"{$article->title}\" created as {$article->status}.");
+            ->with('success', $article->isScheduled()
+                ? "Article \"{$article->title}\" scheduled for {$article->published_at->format('d M Y H:i')}."
+                : "Article \"{$article->title}\" created as {$article->status}.");
     }
 
     public function edit(Request $request, Article $article): View
@@ -101,7 +114,8 @@ class MyArticleController extends Controller
         $tagNames = $data['tags'];
         $cover = $data['cover_image'] ?? null;
         $removeCover = (bool) ($data['remove_cover'] ?? false);
-        unset($data['tags'], $data['cover_image'], $data['remove_cover']);
+        $publishAt = $data['publish_at'] ?? null;
+        unset($data['tags'], $data['cover_image'], $data['remove_cover'], $data['publish_at']);
 
         $article->fill([
             ...$data,
@@ -113,8 +127,16 @@ class MyArticleController extends Controller
             $article->slug = $this->uniqueSlug($data['title'], $article->id);
         }
 
-        if ($data['status'] === 'published' && $article->published_at === null) {
-            $article->published_at = now();
+        if ($data['status'] === 'published') {
+            if ($publishAt !== null) {
+                // An explicit date wins: future schedules (or
+                // reschedules), past publishes with that date.
+                $article->published_at = $publishAt;
+            } elseif ($article->published_at === null || $article->isScheduled()) {
+                // Clearing the date on a scheduled article publishes
+                // it now; a live article keeps its original date.
+                $article->published_at = now();
+            }
         }
 
         // A new upload replaces the old cover (old file deleted, no
@@ -140,18 +162,26 @@ class MyArticleController extends Controller
 
     /**
      * Toggle draft <-> published without opening the edit form.
+     * A scheduled article's button publishes it immediately instead
+     * of unpublishing it (use the edit form to move it to draft).
      */
     public function togglePublish(Request $request, Article $article): RedirectResponse
     {
         $this->authorizeManage($request, $article);
 
-        if ($article->status === 'published') {
+        if ($article->isScheduled()) {
+            $article->update(['published_at' => now()]);
+            $message = "Article \"{$article->title}\" published now (was scheduled for later).";
+        } elseif ($article->status === 'published') {
             $article->update(['status' => 'draft']);
             $message = "Article \"{$article->title}\" moved back to draft.";
         } else {
             $article->update([
                 'status' => 'published',
-                'published_at' => $article->published_at ?? now(),
+                // Keep the original date when re-publishing a live
+                // article; a leftover future date must not silently
+                // re-schedule it, so that case publishes now.
+                'published_at' => $article->published_at?->isPast() ? $article->published_at : now(),
             ]);
             $message = "Article \"{$article->title}\" published.";
         }
@@ -176,7 +206,7 @@ class MyArticleController extends Controller
      * here as a clean list of names (see Tag::parseNames), so store()
      * and update() only have to sync it.
      *
-     * @return array{title: string, category_id: int, excerpt: ?string, body: string, status: string, tags: list<string>, cover_image: ?\Illuminate\Http\UploadedFile, remove_cover: ?bool}
+     * @return array{title: string, category_id: int, excerpt: ?string, body: string, status: string, publish_at: ?string, tags: list<string>, cover_image: ?\Illuminate\Http\UploadedFile, remove_cover: ?bool}
      */
     private function validated(Request $request): array
     {
@@ -186,6 +216,9 @@ class MyArticleController extends Controller
             'excerpt' => ['nullable', 'string', 'max:255'],
             'body' => ['required', 'string', 'min:20'],
             'status' => ['required', Rule::in(Article::STATUSES)],
+            // Optional publish moment (datetime-local in the form).
+            // Future + published = scheduled; ignored for drafts.
+            'publish_at' => ['nullable', 'date'],
             'tags' => ['nullable', 'string', 'max:500'],
             // Cover is optional; when present it must be a real image
             // type and at most 2 MB. remove_cover only matters on edit.
