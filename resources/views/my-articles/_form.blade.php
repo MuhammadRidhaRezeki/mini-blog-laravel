@@ -42,6 +42,13 @@
 </div>
 
 <div class="mb-3">
+    <label for="publish_at" class="form-label">Publish date <span class="text-muted">(optional — only for published articles)</span></label>
+    <input type="datetime-local" id="publish_at" name="publish_at" class="form-control"
+           value="{{ old('publish_at', isset($article) && $article->published_at ? $article->published_at->format('Y-m-d\TH:i') : '') }}">
+    <div class="form-text">Leave empty to publish immediately. A future date schedules the article: it stays hidden from the public blog, RSS feed and author pages until that moment, then goes live on its own. Clearing the date on a scheduled article publishes it now. Times are in the app timezone ({{ config('app.timezone') }}).</div>
+</div>
+
+<div class="mb-3">
     <label for="excerpt" class="form-label">Excerpt <span class="text-muted">(optional — generated from the body when empty)</span></label>
     <textarea id="excerpt" name="excerpt" class="form-control" rows="2" maxlength="255">{{ old('excerpt', $article->excerpt ?? '') }}</textarea>
 </div>
