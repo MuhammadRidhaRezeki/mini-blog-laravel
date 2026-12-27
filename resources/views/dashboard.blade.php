@@ -6,7 +6,7 @@
     <h1 class="h3 mb-4">Dashboard</h1>
 
     <div class="row mb-4">
-        <div class="col-md-3 mb-3">
+        <div class="col-md mb-3">
             <div class="card text-center">
                 <div class="card-body">
                     <div class="h3 mb-0">{{ $totalArticles }}</div>
@@ -14,7 +14,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3 mb-3">
+        <div class="col-md mb-3">
             <div class="card text-center">
                 <div class="card-body">
                     <div class="h3 mb-0">{{ $publishedArticles }}</div>
@@ -22,7 +22,15 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3 mb-3">
+        <div class="col-md mb-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <div class="h3 mb-0">{{ $scheduledArticles }}</div>
+                    <div class="text-muted">Scheduled</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md mb-3">
             <div class="card text-center">
                 <div class="card-body">
                     <div class="h3 mb-0">{{ $draftArticles }}</div>
@@ -30,7 +38,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3 mb-3">
+        <div class="col-md mb-3">
             <div class="card text-center">
                 <div class="card-body">
                     <div class="h3 mb-0">{{ $totalCategories }}</div>
@@ -49,7 +57,7 @@
                         {{ $article->title }}
                         <small class="text-muted">— {{ $article->author->name }}, {{ $article->category->name }}</small>
                     </span>
-                    <span class="badge {{ $article->status === 'published' ? 'bg-success' : 'bg-secondary' }}">{{ $article->status }}</span>
+                    <span class="badge {{ match ($article->publicationState()) { 'published' => 'bg-success', 'scheduled' => 'bg-warning text-dark', default => 'bg-secondary' } }}">{{ $article->publicationState() }}</span>
                 </li>
             @empty
                 <li class="list-group-item text-muted">No articles yet.</li>
