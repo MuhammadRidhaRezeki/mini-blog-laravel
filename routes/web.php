@@ -8,11 +8,15 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\MyArticleController;
+use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ArticleController::class, 'index'])->name('home');
 Route::get('/articles/{article:slug}', [ArticleController::class, 'show'])->name('articles.show');
 Route::get('/feed', FeedController::class)->name('feed.rss');
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+// Generated (not a static file) so the Sitemap line is absolute.
+Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 Route::get('/authors', [AuthorController::class, 'index'])->name('authors.index');
 Route::get('/authors/{author}', [AuthorController::class, 'show'])->name('authors.show');
 
