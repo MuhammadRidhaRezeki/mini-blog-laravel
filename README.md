@@ -11,7 +11,8 @@ models, seed data, authentication and the public blog pages. Slice 2 adds
 article CRUD and category management. Slice 3 adds comments. Slice 4 adds
 an RSS feed. Slice 5 adds tags. Slice 6 adds Markdown rendering.
 Slice 7 adds cover-image uploads. Slice 8 adds author
-profile pages. Slice 9 adds scheduled publishing.
+profile pages. Slice 9 adds scheduled publishing. Slice 10 adds a
+sitemap and a generated robots.txt.
 
 ## Features
 
@@ -99,6 +100,19 @@ profile pages. Slice 9 adds scheduled publishing.
   ignore the date, and editing a live article without touching the
   date keeps its original publish date. Times are in the app timezone
   (`config/app.php`, UTC by default).
+- **Sitemap & robots.txt** — `/sitemap.xml` lists every public page
+  for search engines (home, the author directory, each live article
+  and author profile, and the category/tag home-page filters), with
+  `lastmod`, `changefreq` and `priority` per URL, cached for an hour.
+  It uses the same visibility rules as the public pages: drafts and
+  scheduled articles never appear, and an author, category or tag is
+  listed only when it has a live article, so no listed URL 404s or
+  shows an empty list. `/robots.txt` is generated rather than a
+  static file so its `Sitemap:` line can carry this deployment's
+  absolute sitemap URL; it disallows the login-only areas
+  (`/dashboard`, `/my-articles`, `/categories`, `/login`,
+  `/register`) and leaves everything public crawlable. The layout
+  also advertises the sitemap with a `<link rel="sitemap">`.
 - **Reading time** — estimated from the body at 200 words per minute.
 
 ## Tech stack
@@ -146,6 +160,7 @@ app/
     DashboardController.php # author dashboard counts
     FeedController.php      # RSS 2.0 feed of the 20 latest published articles
     MyArticleController.php # article CRUD + publish toggle + scheduling + cover upload (own, or all for admin)
+    SitemapController.php   # /sitemap.xml (live pages only) + generated /robots.txt
   Models/
     Article.php             # scopes (published/scheduled/draft), publicationState(), slug, coverUrl(), bodyHtml()/plainTextBody() Markdown, reading time, comments(), tags()
     Category.php            # slug generation, publishedArticles()
@@ -164,6 +179,7 @@ resources/views/
   categories/               # admin category list + forms
   dashboard.blade.php       # counts + latest articles
   feed/rss.blade.php        # RSS 2.0 channel + items
+  sitemap.blade.php         # sitemap <urlset> entries
   my-articles/              # article list + create/edit forms
 routes/web.php
 ```
@@ -174,7 +190,7 @@ routes/web.php
 php artisan test
 ```
 
-77 feature/unit tests (327 assertions) cover the public pages, article
+84 feature/unit tests (366 assertions) cover the public pages, article
 management (ownership, slug uniqueness, publish toggling), category
 management (admin-only, delete protection), comments (guest read /
 login-to-post, validation, no comments on drafts, delete rights for the
@@ -199,7 +215,12 @@ publishing (future date hides the article from home, its URL and the
 feed; it goes live when its time arrives; drafts ignore the date;
 invalid dates rejected; reschedule, clear-to-publish-now and the
 Publish now button; live articles keep their date on edit; scheduled
-filter and dashboard count; edit-form date prefill).
+filter and dashboard count; edit-form date prefill) and the sitemap
+(well-formed XML listing home, authors and live articles; drafts,
+scheduled articles and draft-only authors/categories/tags excluded;
+category/tag filter URLs; `lastmod` from `updated_at`; empty-blog
+sitemap; robots.txt absolute Sitemap line and private-area
+disallows; layout sitemap link).
 
 ## Roadmap
 
@@ -217,6 +238,8 @@ filter and dashboard count; edit-form date prefill).
   profile with stats).~~ Done.
 - ~~**Slice 9** — scheduled publishing (future publish date, hidden
   until it goes live on its own).~~ Done.
+- ~~**Slice 10** — sitemap.xml of every live public page plus a
+  generated robots.txt pointing at it.~~ Done.
 
 ## License
 
