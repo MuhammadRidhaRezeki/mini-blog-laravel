@@ -6,6 +6,7 @@
     <title>{{ config('app.name', 'Mini Blog') }}@hasSection('title') — @yield('title')@endif</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="alternate" type="application/rss+xml" title="{{ config('app.name', 'Mini Blog') }} RSS feed" href="{{ route('feed.rss') }}">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="{{ route('sitemap') }}">
     <style>
         .article-body > :last-child { margin-bottom: 0; }
         .article-body img { max-width: 100%; height: auto; }
