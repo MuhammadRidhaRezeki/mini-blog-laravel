@@ -91,6 +91,17 @@ class Article extends Model
     }
 
     /**
+     * Readers who saved this article to their reading list.
+     * Bookmarks are private: this relation is never shown publicly,
+     * it exists so the pivot has both sides (and cascades cleanly).
+     */
+    public function bookmarkedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'bookmarks')
+            ->withTimestamps();
+    }
+
+    /**
      * Only published articles.
      */
     public function scopePublished(Builder $query): Builder
