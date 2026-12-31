@@ -12,7 +12,8 @@ article CRUD and category management. Slice 3 adds comments. Slice 4 adds
 an RSS feed. Slice 5 adds tags. Slice 6 adds Markdown rendering.
 Slice 7 adds cover-image uploads. Slice 8 adds author
 profile pages. Slice 9 adds scheduled publishing. Slice 10 adds a
-sitemap and a generated robots.txt.
+sitemap and a generated robots.txt. Slice 11 adds bookmarks
+(a private reading list).
 
 ## Features
 
@@ -110,9 +111,20 @@ sitemap and a generated robots.txt.
   shows an empty list. `/robots.txt` is generated rather than a
   static file so its `Sitemap:` line can carry this deployment's
   absolute sitemap URL; it disallows the login-only areas
-  (`/dashboard`, `/my-articles`, `/categories`, `/login`,
-  `/register`) and leaves everything public crawlable. The layout
+  (`/dashboard`, `/my-articles`, `/categories`, `/bookmarks`,
+  `/login`, `/register`) and leaves everything public crawlable. The layout
   also advertises the sitemap with a `<link rel="sitemap">`.
+- **Bookmarks / reading list** — logged-in readers save any live
+  article from its page ("Save to reading list") and find it under
+  `/bookmarks`, most recently saved first, 6 per page, with the
+  saved date shown. The list is private (guests are sent to login,
+  and nobody sees anyone else's saves), saving twice keeps one
+  bookmark (a unique user+article pair in the database backs the
+  idempotent endpoint), and removing works from both the article
+  page and the list. Drafts and scheduled articles cannot be
+  bookmarked (404, like comments); if an article is unpublished
+  after being saved it disappears from the list until it goes live
+  again, and deleting an article or a user cascades its bookmarks.
 - **Reading time** — estimated from the body at 200 words per minute.
 
 ## Tech stack
@@ -153,6 +165,7 @@ seeded across the 8 articles);
 app/
   Http/Controllers/
     ArticleController.php   # public index (search + category + tag) and show by slug
+    BookmarkController.php  # private reading list (save/remove, live articles only)
     AuthorController.php    # public author directory + profile (live articles only)
     AuthController.php      # login / register / logout
     CategoryController.php  # admin-only category management
@@ -162,19 +175,20 @@ app/
     MyArticleController.php # article CRUD + publish toggle + scheduling + cover upload (own, or all for admin)
     SitemapController.php   # /sitemap.xml (live pages only) + generated /robots.txt
   Models/
-    Article.php             # scopes (published/scheduled/draft), publicationState(), slug, coverUrl(), bodyHtml()/plainTextBody() Markdown, reading time, comments(), tags()
+    Article.php             # scopes (published/scheduled/draft), publicationState(), slug, coverUrl(), bodyHtml()/plainTextBody() Markdown, reading time, comments(), tags(), bookmarkedBy()
     Category.php            # slug generation, publishedArticles()
     Comment.php             # article/author relations, canBeDeletedBy()
     Tag.php                 # slug identity, parseNames()/idsForNames() for the form field
-    User.php                # roles: admin, author; publishedArticles(), commentsReceived(), initials()
+    User.php                # roles: admin, author; publishedArticles(), commentsReceived(), initials(), bookmarks()
 database/
-  migrations/               # users + role, categories, articles (+ cover_image), comments, tags + article_tag pivot
+  migrations/               # users + role, categories, articles (+ cover_image), comments, tags + article_tag pivot, bookmarks
   seeders/                  # 3 users, 5 categories, 8 articles (6 published, 2 drafts), 6 comments, 15 tags
 resources/views/
   layouts/app.blade.php     # Bootstrap shell + navbar
   home.blade.php            # article list, search, categories + tags sidebar
   articles/show.blade.php   # article page + comments + related articles
   authors/                  # author directory + profile pages
+  bookmarks/                # private reading list
   auth/                     # login, register
   categories/               # admin category list + forms
   dashboard.blade.php       # counts + latest articles
@@ -190,7 +204,7 @@ routes/web.php
 php artisan test
 ```
 
-84 feature/unit tests (366 assertions) cover the public pages, article
+93 feature/unit tests (402 assertions) cover the public pages, article
 management (ownership, slug uniqueness, publish toggling), category
 management (admin-only, delete protection), comments (guest read /
 login-to-post, validation, no comments on drafts, delete rights for the
@@ -220,7 +234,13 @@ filter and dashboard count; edit-form date prefill) and the sitemap
 scheduled articles and draft-only authors/categories/tags excluded;
 category/tag filter URLs; `lastmod` from `updated_at`; empty-blog
 sitemap; robots.txt absolute Sitemap line and private-area
-disallows; layout sitemap link).
+disallows; layout sitemap link) and bookmarks (save/remove,
+saving twice keeps one row, removing an unsaved article is a
+no-op, guests sent to login, drafts and scheduled articles
+rejected, the list shows only your own live saves newest-first
+and hides an article unpublished after saving, empty-list
+message, save/saved button state on the article page, cascade
+on article/user delete).
 
 ## Roadmap
 
@@ -240,6 +260,8 @@ disallows; layout sitemap link).
   until it goes live on its own).~~ Done.
 - ~~**Slice 10** — sitemap.xml of every live public page plus a
   generated robots.txt pointing at it.~~ Done.
+- ~~**Slice 11** — bookmarks: a private reading list per reader.~~
+  Done.
 
 ## License
 
