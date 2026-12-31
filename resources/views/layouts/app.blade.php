@@ -37,6 +37,9 @@
                     <li class="nav-item">
                         <a class="nav-link" href="{{ route('my-articles.index') }}">My articles</a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ route('bookmarks.index') }}">Reading list</a>
+                    </li>
                     @if (auth()->user()->isAdmin())
                         <li class="nav-item">
                             <a class="nav-link" href="{{ route('categories.index') }}">Categories</a>
