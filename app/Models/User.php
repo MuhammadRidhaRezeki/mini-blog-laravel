@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -68,6 +69,25 @@ class User extends Authenticatable
     public function articles(): HasMany
     {
         return $this->hasMany(Article::class);
+    }
+
+    /**
+     * Articles this user saved to their private reading list,
+     * most recently saved first.
+     */
+    public function bookmarks(): BelongsToMany
+    {
+        return $this->belongsToMany(Article::class, 'bookmarks')
+            ->withTimestamps()
+            ->orderByPivot('created_at', 'desc');
+    }
+
+    /**
+     * Whether this user has saved the given article.
+     */
+    public function hasBookmarked(Article $article): bool
+    {
+        return $this->bookmarks()->whereKey($article->id)->exists();
     }
 
     /**
