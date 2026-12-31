@@ -20,6 +20,21 @@
             </p>
         @endif
 
+        @auth
+            @if (auth()->user()->hasBookmarked($article))
+                <form method="POST" action="{{ route('articles.bookmark.destroy', $article->slug) }}" class="mb-3">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-sm btn-dark">Saved to reading list — remove</button>
+                </form>
+            @else
+                <form method="POST" action="{{ route('articles.bookmark.store', $article->slug) }}" class="mb-3">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline-dark">Save to reading list</button>
+                </form>
+            @endif
+        @endauth
+
         @if ($article->coverUrl())
             <img src="{{ $article->coverUrl() }}" alt="" class="img-fluid rounded mb-4 w-100" style="max-height: 420px; object-fit: cover">
         @endif
