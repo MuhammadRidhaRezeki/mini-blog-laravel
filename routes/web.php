@@ -3,6 +3,7 @@
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\AuthorController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookmarkController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\DashboardController;
@@ -51,4 +52,13 @@ Route::middleware('auth')->group(function () {
         ->name('articles.comments.store');
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])
         ->name('comments.destroy');
+
+    // Bookmarks: a private reading list per reader. Saving is
+    // idempotent; the list shows live articles only.
+    Route::get('/bookmarks', [BookmarkController::class, 'index'])
+        ->name('bookmarks.index');
+    Route::post('/articles/{article:slug}/bookmark', [BookmarkController::class, 'store'])
+        ->name('articles.bookmark.store');
+    Route::delete('/articles/{article:slug}/bookmark', [BookmarkController::class, 'destroy'])
+        ->name('articles.bookmark.destroy');
 });
