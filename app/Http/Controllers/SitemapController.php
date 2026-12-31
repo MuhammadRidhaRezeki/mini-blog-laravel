@@ -106,6 +106,7 @@ class SitemapController extends Controller
             'Disallow: /dashboard',
             'Disallow: /my-articles',
             'Disallow: /categories',
+            'Disallow: /bookmarks',
             'Disallow: /login',
             'Disallow: /register',
             '',
