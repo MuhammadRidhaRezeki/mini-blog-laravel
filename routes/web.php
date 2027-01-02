@@ -7,6 +7,7 @@ use App\Http\Controllers\BookmarkController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\LikeController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\MyArticleController;
 use App\Http\Controllers\SitemapController;
@@ -61,4 +62,11 @@ Route::middleware('auth')->group(function () {
         ->name('articles.bookmark.store');
     Route::delete('/articles/{article:slug}/bookmark', [BookmarkController::class, 'destroy'])
         ->name('articles.bookmark.destroy');
+
+    // Likes: a public thumbs-up per reader. Liking is idempotent;
+    // the count is shown to everyone, guests included.
+    Route::post('/articles/{article:slug}/like', [LikeController::class, 'store'])
+        ->name('articles.like.store');
+    Route::delete('/articles/{article:slug}/like', [LikeController::class, 'destroy'])
+        ->name('articles.like.destroy');
 });
