@@ -39,6 +39,7 @@
                                 {{ $article->published_at->format('d M Y') }} &middot;
                                 {{ $article->readingTimeMinutes() }} min read &middot;
                                 {{ $article->comments_count }} {{ \Illuminate\Support\Str::plural('comment', $article->comments_count) }} &middot;
+                                {{ $article->liked_by_count }} {{ \Illuminate\Support\Str::plural('like', $article->liked_by_count) }} &middot;
                                 <a href="{{ route('home', ['category' => $article->category->slug]) }}">{{ $article->category->name }}</a>
                             </small>
                         </p>
