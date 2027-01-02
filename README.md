@@ -13,7 +13,7 @@ an RSS feed. Slice 5 adds tags. Slice 6 adds Markdown rendering.
 Slice 7 adds cover-image uploads. Slice 8 adds author
 profile pages. Slice 9 adds scheduled publishing. Slice 10 adds a
 sitemap and a generated robots.txt. Slice 11 adds bookmarks
-(a private reading list).
+(a private reading list). Slice 12 adds article likes.
 
 ## Features
 
@@ -125,6 +125,16 @@ sitemap and a generated robots.txt. Slice 11 adds bookmarks
   bookmarked (404, like comments); if an article is unpublished
   after being saved it disappears from the list until it goes live
   again, and deleting an article or a user cascades its bookmarks.
+- **Likes** — logged-in readers give any live article a public
+  thumbs-up from its page ("Like (n)" / "Liked (n) — unlike"),
+  and the count shows on the home-page card next to the comment
+  count, so guests see it too (with a login prompt instead of
+  the button). Liking twice keeps one like (a unique
+  user+article pair backs the idempotent endpoint), drafts and
+  scheduled articles cannot be liked (404, like comments and
+  bookmarks), and a like can still be withdrawn after the
+  article is unpublished. Deleting an article or a user cascades
+  its likes. Unlike bookmarks, likes are public, not private.
 - **Reading time** — estimated from the body at 200 words per minute.
 
 ## Tech stack
@@ -147,8 +157,8 @@ php artisan serve
 ```
 
 Open http://localhost:8000 — the home page lists the 6 seeded published
-articles (with comment counts and tag badges; 6 comments and 15 tags are
-seeded across the 8 articles);
+articles (with comment and like counts and tag badges; 6 comments,
+15 tags and 8 likes are seeded across the 8 articles);
 2 more articles are drafts and only appear on the dashboard.
 
 ### Demo accounts (seeded, password `password`)
@@ -172,17 +182,18 @@ app/
     CommentController.php   # post/delete comments (delete: author, article author, admin)
     DashboardController.php # author dashboard counts
     FeedController.php      # RSS 2.0 feed of the 20 latest published articles
+    LikeController.php      # public article likes (idempotent like/unlike, live articles only)
     MyArticleController.php # article CRUD + publish toggle + scheduling + cover upload (own, or all for admin)
     SitemapController.php   # /sitemap.xml (live pages only) + generated /robots.txt
   Models/
-    Article.php             # scopes (published/scheduled/draft), publicationState(), slug, coverUrl(), bodyHtml()/plainTextBody() Markdown, reading time, comments(), tags(), bookmarkedBy()
+    Article.php             # scopes (published/scheduled/draft), publicationState(), slug, coverUrl(), bodyHtml()/plainTextBody() Markdown, reading time, comments(), tags(), bookmarkedBy(), likedBy()
     Category.php            # slug generation, publishedArticles()
     Comment.php             # article/author relations, canBeDeletedBy()
     Tag.php                 # slug identity, parseNames()/idsForNames() for the form field
-    User.php                # roles: admin, author; publishedArticles(), commentsReceived(), initials(), bookmarks()
+    User.php                # roles: admin, author; publishedArticles(), commentsReceived(), initials(), bookmarks(), likedArticles()/hasLiked()
 database/
-  migrations/               # users + role, categories, articles (+ cover_image), comments, tags + article_tag pivot, bookmarks
-  seeders/                  # 3 users, 5 categories, 8 articles (6 published, 2 drafts), 6 comments, 15 tags
+  migrations/               # users + role, categories, articles (+ cover_image), comments, tags + article_tag pivot, bookmarks, article_likes
+  seeders/                  # 3 users, 5 categories, 8 articles (6 published, 2 drafts), 6 comments, 15 tags, 8 likes
 resources/views/
   layouts/app.blade.php     # Bootstrap shell + navbar
   home.blade.php            # article list, search, categories + tags sidebar
@@ -204,7 +215,7 @@ routes/web.php
 php artisan test
 ```
 
-93 feature/unit tests (402 assertions) cover the public pages, article
+102 feature/unit tests (434 assertions) cover the public pages, article
 management (ownership, slug uniqueness, publish toggling), category
 management (admin-only, delete protection), comments (guest read /
 login-to-post, validation, no comments on drafts, delete rights for the
@@ -240,7 +251,12 @@ no-op, guests sent to login, drafts and scheduled articles
 rejected, the list shows only your own live saves newest-first
 and hides an article unpublished after saving, empty-list
 message, save/saved button state on the article page, cascade
-on article/user delete).
+on article/user delete) and likes (like/unlike, liking twice
+keeps one row, unliking an article never liked is a no-op,
+guests sent to login but still see the count, drafts and
+scheduled articles rejected, a like can be withdrawn after
+unpublishing, counts on home and article pages, button state,
+cascade on article/user delete).
 
 ## Roadmap
 
@@ -262,6 +278,8 @@ on article/user delete).
   generated robots.txt pointing at it.~~ Done.
 - ~~**Slice 11** — bookmarks: a private reading list per reader.~~
   Done.
+- ~~**Slice 12** — likes: a public thumbs-up per reader, with
+  counts on the home page and article page.~~ Done.
 
 ## License
 
