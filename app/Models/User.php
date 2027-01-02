@@ -91,6 +91,24 @@ class User extends Authenticatable
     }
 
     /**
+     * Articles this user has liked, most recently liked first.
+     */
+    public function likedArticles(): BelongsToMany
+    {
+        return $this->belongsToMany(Article::class, 'article_likes')
+            ->withTimestamps()
+            ->orderByPivot('created_at', 'desc');
+    }
+
+    /**
+     * Whether this user has liked the given article.
+     */
+    public function hasLiked(Article $article): bool
+    {
+        return $this->likedArticles()->whereKey($article->id)->exists();
+    }
+
+    /**
      * Comments written by this user.
      */
     public function comments(): HasMany
