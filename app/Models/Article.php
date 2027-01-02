@@ -102,6 +102,17 @@ class Article extends Model
     }
 
     /**
+     * Readers who liked this article. Unlike bookmarks, the like
+     * count is public: it is shown on the home-page card and the
+     * article page (via withCount('likedBy') / loadCount()).
+     */
+    public function likedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'article_likes')
+            ->withTimestamps();
+    }
+
+    /**
      * Only published articles.
      */
     public function scopePublished(Builder $query): Builder
