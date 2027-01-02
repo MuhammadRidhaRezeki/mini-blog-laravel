@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             ArticleSeeder::class,
             CommentSeeder::class,
             TagSeeder::class,
+            LikeSeeder::class,
         ]);
     }
 }
