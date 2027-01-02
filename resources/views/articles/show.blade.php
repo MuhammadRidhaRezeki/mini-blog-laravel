@@ -20,20 +20,44 @@
             </p>
         @endif
 
-        @auth
-            @if (auth()->user()->hasBookmarked($article))
-                <form method="POST" action="{{ route('articles.bookmark.destroy', $article->slug) }}" class="mb-3">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-sm btn-dark">Saved to reading list — remove</button>
-                </form>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            @auth
+                @if (auth()->user()->hasLiked($article))
+                    <form method="POST" action="{{ route('articles.like.destroy', $article->slug) }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-sm btn-dark">
+                            Liked ({{ $article->liked_by_count }}) — unlike
+                        </button>
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('articles.like.store', $article->slug) }}">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-outline-dark">
+                            Like ({{ $article->liked_by_count }})
+                        </button>
+                    </form>
+                @endif
+
+                @if (auth()->user()->hasBookmarked($article))
+                    <form method="POST" action="{{ route('articles.bookmark.destroy', $article->slug) }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-sm btn-dark">Saved to reading list — remove</button>
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('articles.bookmark.store', $article->slug) }}">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-outline-dark">Save to reading list</button>
+                    </form>
+                @endif
             @else
-                <form method="POST" action="{{ route('articles.bookmark.store', $article->slug) }}" class="mb-3">
-                    @csrf
-                    <button type="submit" class="btn btn-sm btn-outline-dark">Save to reading list</button>
-                </form>
-            @endif
-        @endauth
+                <span class="text-muted small">
+                    {{ $article->liked_by_count }} {{ \Illuminate\Support\Str::plural('like', $article->liked_by_count) }} —
+                    <a href="{{ route('login') }}">log in</a> to like this article.
+                </span>
+            @endauth
+        </div>
 
         @if ($article->coverUrl())
             <img src="{{ $article->coverUrl() }}" alt="" class="img-fluid rounded mb-4 w-100" style="max-height: 420px; object-fit: cover">
